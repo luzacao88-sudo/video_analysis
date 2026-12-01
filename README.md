@@ -1,25 +1,90 @@
-# Video Analysis
+# Video Analysis · 短视频去水印与图文解析
 
-Video Analysis 是一个短视频和图文分享链接解析服务。网页支持粘贴分享文案或完整链接，解析结果可包含视频、封面和图集。开发者可通过 HTTP API 接入。
+支持**小红书、抖音、快手、哔哩哔哩、TikTok、微信视频号、豆包、即梦**等平台。复制作品链接或完整分享文案，即可通过网页体验。API 可返回可用的无水印视频地址、封面、图集和实况片段，具体字段取决于来源平台和作品类型。
 
-- [在线体验](https://video.zacao.top/)
-- [API 文档](https://video.zacao.top/docs)
-- [购买或续费 API Key](https://video.zacao.top/buy)
+[在线体验](https://video.zacao.top/) · [API 文档](https://video.zacao.top/docs) · [购买或续费 API Key](https://video.zacao.top/buy) · [账号与 Key 管理](https://video.zacao.top/account)
 
-## 快速接入
+## 支持平台与内容
 
-使用 `POST /api/parse`，把分享链接或完整分享文案放进 JSON 的 `text` 字段，并通过 `X-API-Key` 请求头传入 API Key。
+| 平台 | 常见输入 | 可获取的内容 |
+| --- | --- | --- |
+| **小红书** | App 分享短链、网页笔记、完整分享文案 | 视频笔记可返回视频和封面。图文笔记返回图集，部分实况图可同时获取静态图和实况片段。 |
+| **抖音** | 分享短链、视频作品页、图文作品页、完整分享文案 | 无水印视频地址、封面、图集，部分图文作品含实况片段。 |
+| **快手** | App 分享文案、短链或作品页 | 可用的视频地址和封面。部分图文作品可返回图片列表。 |
+| **哔哩哔哩（B 站）** | 视频分享链接或作品页 | 视频与封面。部分来源可使用接口返回的站内流地址播放。 |
+| **TikTok** | 视频分享短链或作品页 | 可访问的视频作品可返回媒体地址和封面。 |
+| **微信视频号** | 支持的作品分享链接 | 可访问作品的视频、封面等媒体。 |
+| **微信公众号** | 公众号文章链接 | 按文章内容提取可用的图片和嵌入视频。 |
+| **豆包** | AI 生成内容的公开分享页 | 可返回视频或图片。一页含多个视频时，优先查看 `video_list`。 |
+| **即梦** | AI 作品的公开分享链接 | 按作品类型返回可用的视频、图片及封面。 |
+| **Dola** | 支持的公开分享链接 | 根据分享页内容提取媒体。 |
+| **微博、今日头条、知乎** | 支持的内容或作品链接 | 可用的媒体资源，另可用详情接口获取作者和互动数据。 |
+| **百度、腾讯新闻、西瓜视频、微视、梨视频** | 可访问的视频或内容链接 | 根据作品类型提取可用媒体。 |
+
+官网文档列出 **30 多个平台**。私密、已删除、需登录或受地区限制的作品可能无法解析。可先在网页提交实际作品链接，查看本条作品返回的字段。[完整平台说明](https://video.zacao.top/docs#platforms)
+
+### 小红书视频、图集和实况图
+
+- **视频笔记**：用来源笔记的分享链解析，读取 `data.video_url` 和可用的 `data.cover_url`。
+- **图文笔记**：从 `data.image_list` 读取图片。元素可以是 URL 字符串，也可以是含 `url` 的对象。
+- **实况图**：元素同时包含 `url` 和 `live_photo_url` 时，可以配对展示静态图与实况视频。
+- 笔记访问失败时，先确认它在小红书里仍能打开。旧分享链接失效可以重新获取完整链接。
+
+### 抖音无水印视频与图文
+
+- 短链和完整分享文案都可以提交。原文中的引号、反斜杠和换行交给 JSON 序列化函数处理。
+- 视频作品优先查看 `data.video_url`。图文作品查看 `data.image_list`，其中可能有实况视频地址。
+- 需要作者、发布时间、点赞或评论数时，使用 `/api/detail`。下载或播放地址通过解析接口获取。
+
+## 网页体验与 API 接入
+
+网页免费体验每个 IP 每小时 **10 次**。正式接口推荐用 `X-API-Key` 请求头鉴权。下面的 Bash 示例需要 `curl` 和 `jq`，从环境变量 `VIDEO_ANALYSIS_API_KEY` 读取密钥。
 
 ```bash
-curl -sS --max-time 30 'https://video.zacao.top/api/parse' \
-  -H 'Content-Type: application/json' \
-  -H "X-API-Key: ${VIDEO_ANALYSIS_API_KEY:?请先设置 API Key}" \
-  --data-binary '{"text":"在这里粘贴分享链接或文案"}'
+read -r -p '粘贴作品分享链接：' share_text
+
+jq -n --arg text "$share_text" '{text: $text}' |
+  curl -sS --max-time 30 'https://video.zacao.top/api/parse' \
+    -H 'Content-Type: application/json' \
+    -H "X-API-Key: ${VIDEO_ANALYSIS_API_KEY:?请先设置 API Key}" \
+    --data-binary @-
 ```
 
-成功时可以根据作品类型读取 `data.video_url`（单视频）、`data.video_list`（多视频）或 `data.image_list`（图集）。
+| 方法和路径 | 用途 |
+| --- | --- |
+| `POST /api/parse` | 在 JSON 的 `text` 中传入分享文案或链接，获取视频、图集、封面等。 |
+| `POST /api/parse/v2` 或 `GET /api/parse/v2` | 提供额外兼容字段。POST 用 `text`，GET 用 `url`。 |
+| `POST /api/detail` 或 `GET /api/detail` | 获取作品信息和可用的互动数据，支持抖音、快手、小红书、视频号、微博、今日头条、知乎。 |
+| `GET /api/video/stream` | 在适用情况下使用站内流地址。手动调用时，对源视频 URL 编码，并按需要传入 `referer`。 |
+| `GET /api/health` | 检查 API 服务状态。 |
 
-## 文章
+## 响应字段
+
+检查 HTTP 状态和 JSON 的 `succ` 字段。解析成功后从 `data` 读取媒体，按作品类型选择字段。
+
+| 字段 | 说明 |
+| --- | --- |
+| `platform`、`title` | 平台和作品标题。 |
+| `video_url` | 主视频的播放或下载地址。 |
+| `source_video_url` | 可用时提供源视频地址。 |
+| `video_list` | 多视频列表，可逐条读取 `video_url` 与 `cover_url`。 |
+| `image_list` | 图集，可包含 URL 字符串或 `{url, live_photo_url}` 对象。 |
+| `cover_url`、`audio_url` | 封面和音频，按作品返回。 |
+| `author`、`video_id` | 可用时返回作者和来源平台作品标识。 |
+
+`/api/parse/v2` 还提供 `url`、`sourceURL`、`streamUrl` 和 `imgUrls` 等兼容字段。展示实况图时，可读取原始 `image_list` 来保留关联关系。
+
+## 常见问题
+
+- **链接解析失败**。先在来源平台确认作品可访问，再到[网页](https://video.zacao.top/)提交完整分享文案。
+- **HTTP 401 或 403**。检查 API Key 和请求头。上游内容受限也可能返回 403。
+- **HTTP 429**。查看当前入口的频率限制。网页试用超额时，可以在额度恢复后继续，或使用正式 API。
+- **解析成功但视频打不开**。媒体直链可能有有效期或播放条件。优先使用响应给出的播放地址，旧地址失效时重新解析原链接。
+- **只需要作者或互动数据**。用详情接口查询。点赞、评论、收藏、分享和播放数以有返回的字段为准。
+
+请只解析你有权访问和使用的内容。最新接口说明见[官网 API 文档](https://video.zacao.top/docs)。
+
+## 接入文章
 
 - [快手口令解析失败？这份去水印避坑清单帮你定位问题](articles/2026-12-01.md)
 - [快手短链解析失败别再踩坑：一份去水印 API 排查清单](articles/2026-12-01-deepseek.md)
