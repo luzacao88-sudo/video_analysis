@@ -38,7 +38,7 @@
 
 ## 网页体验与 API 接入
 
-网页免费体验每个 IP 每小时 **10 次**。正式接口推荐用 `X-API-Key` 请求头鉴权。下面的 Bash 示例需要 `curl` 和 `jq`，从环境变量 `VIDEO_ANALYSIS_API_KEY` 读取密钥。
+网页免费体验每个 IP 每小时 **30 次**。正式接口推荐用 `X-API-Key` 请求头鉴权。下面的 Bash 示例需要 `curl` 和 `jq`，从环境变量 `VIDEO_ANALYSIS_API_KEY` 读取密钥。
 
 ```bash
 read -r -p '粘贴作品分享链接：' share_text
@@ -88,3 +88,10 @@ jq -n --arg text "$share_text" '{text: $text}' |
 
 - [快手口令解析失败？这份去水印避坑清单帮你定位问题](articles/2026-12-01.md)
 - [快手短链解析失败别再踩坑：一份去水印 API 排查清单](articles/2026-12-01-deepseek.md)
+
+<!-- daily-digest:start -->
+## 每日文章汇总
+
+- [最新汇总 · 2026-12-15（3 篇）](articles/2026-12-15/README.md)
+- [全部文章](articles/)
+<!-- daily-digest:end -->
