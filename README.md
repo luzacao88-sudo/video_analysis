@@ -92,6 +92,6 @@ jq -n --arg text "$share_text" '{text: $text}' |
 <!-- daily-digest:start -->
 ## 每日文章汇总
 
-- [最新汇总 · 2026-12-22（3 篇）](articles/2026-12-22/README.md)
+- [最新汇总 · 2026-12-23（3 篇）](articles/2026-12-23/README.md)
 - [全部文章](articles/)
 <!-- daily-digest:end -->
